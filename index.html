@@ -9,8 +9,6 @@
     <link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
     <title>Deco VR</title>
 
-    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-
     <style>
         :root {
             --bg-color: #0f172a;
@@ -99,16 +97,6 @@
             pointer-events: none;
         }
 
-        .card-visual model-viewer {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-            background-color: transparent;
-            --poster-color: transparent;
-        }
-
         .card-info {
             padding: 1.5rem;
             display: flex;
@@ -141,15 +129,109 @@
             right: 12px;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
-            display: flex;
-            align-items: center;
-            gap: 6px;
             z-index: 2;
-            pointer-events: auto;
         }
 
         .ar-button:active {
             background-color: #4f46e5;
+        }
+
+        .ar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: #0f172a;
+            color: #f8fafc;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .ar-overlay.is-open {
+            display: flex;
+        }
+
+        .ar-overlay-poster {
+            width: min(280px, 70vw);
+            height: 220px;
+            object-fit: cover;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            opacity: 0.85;
+        }
+
+        .ar-overlay-title {
+            font-size: 1.4rem;
+            margin: 0 0 0.5rem;
+        }
+
+        .ar-overlay-status {
+            color: #94a3b8;
+            margin: 0 0 1.25rem;
+            min-height: 1.5em;
+        }
+
+        .ar-progress {
+            width: min(280px, 70vw);
+            height: 8px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .ar-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #6366f1;
+            transition: width 0.15s ease;
+        }
+
+        .ar-overlay-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .ar-start-link,
+        .ar-start-button {
+            display: none;
+            background-color: var(--accent);
+            border-radius: 24px;
+            padding: 12px 22px;
+            color: white;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .ar-start-link.is-visible,
+        .ar-start-button.is-visible {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ar-start-link img {
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        .ar-cancel {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 0.95rem;
+            cursor: pointer;
+            text-decoration: underline;
         }
     </style>
 </head>
@@ -157,7 +239,7 @@
 
     <header>
         <h1>Deco VR</h1>
-        <p>Explorez ces décorations en 3D. Appuyez sur <strong>Voir en AR</strong> depuis un smartphone ou une tablette pour les projeter chez vous (Quick Look sur Apple, Scene Viewer sur Android).</p>
+        <p>Choisissez une décoration, puis appuyez sur <strong>Voir en AR</strong>. La scène se charge d’abord, puis l’expérience de réalité augmentée se lance (Quick Look sur Apple, Scene Viewer sur Android).</p>
     </header>
 
     <div class="scene-grid">
@@ -165,24 +247,13 @@
         <div class="scene-card">
             <div class="card-visual">
                 <img class="card-illustration" src="deco_hiver.png" alt="Aperçu déco hiver">
-                <model-viewer
-                    id="scene-hiver"
-                    src="decors-hiver.glb"
-                    ios-src="decors-hiver.usdz"
-                    poster="deco_hiver.png"
-                    ar
-                    ar-modes="scene-viewer quick-look"
-                    ar-scale="auto"
-                    loading="eager"
-                    camera-controls
-                    touch-action="pan-y"
-                    shadow-intensity="1"
-                    alt="Décoration hivernale en réalité augmentée">
-
-                    <button slot="ar-button" class="ar-button" type="button">
-                        Voir en AR
-                    </button>
-                </model-viewer>
+                <button class="ar-button" type="button"
+                    data-title="Déco Hiver"
+                    data-poster="deco_hiver.png"
+                    data-glb="decors-hiver.glb"
+                    data-usdz="decors-hiver.usdz">
+                    Voir en AR
+                </button>
             </div>
             <div class="card-info">
                 <h2 class="card-title">Déco Hiver</h2>
@@ -193,24 +264,13 @@
         <div class="scene-card">
             <div class="card-visual">
                 <img class="card-illustration" src="deco_paques.png" alt="Aperçu déco Pâques">
-                <model-viewer
-                    id="scene-paques"
-                    src="deco_paques.glb"
-                    ios-src="deco_paques.usdz"
-                    poster="deco_paques.png"
-                    ar
-                    ar-modes="scene-viewer quick-look"
-                    ar-scale="auto"
-                    loading="lazy"
-                    camera-controls
-                    touch-action="pan-y"
-                    shadow-intensity="1"
-                    alt="Décoration de Pâques en réalité augmentée">
-
-                    <button slot="ar-button" class="ar-button" type="button">
-                        Voir en AR
-                    </button>
-                </model-viewer>
+                <button class="ar-button" type="button"
+                    data-title="Déco Pâques"
+                    data-poster="deco_paques.png"
+                    data-glb="deco_paques.glb"
+                    data-usdz="deco_paques.usdz">
+                    Voir en AR
+                </button>
             </div>
             <div class="card-info">
                 <h2 class="card-title">Déco Pâques</h2>
@@ -221,24 +281,13 @@
         <div class="scene-card">
             <div class="card-visual">
                 <img class="card-illustration" src="deco_automne.png" alt="Aperçu déco automne">
-                <model-viewer
-                    id="scene-automne"
-                    src="deco_automne.glb"
-                    ios-src="deco_automne.usdz"
-                    poster="deco_automne.png"
-                    ar
-                    ar-modes="scene-viewer quick-look"
-                    ar-scale="auto"
-                    loading="lazy"
-                    camera-controls
-                    touch-action="pan-y"
-                    shadow-intensity="1"
-                    alt="Décoration d'automne en réalité augmentée">
-
-                    <button slot="ar-button" class="ar-button" type="button">
-                        Voir en AR
-                    </button>
-                </model-viewer>
+                <button class="ar-button" type="button"
+                    data-title="Déco Automne"
+                    data-poster="deco_automne.png"
+                    data-glb="deco_automne.glb"
+                    data-usdz="deco_automne.usdz">
+                    Voir en AR
+                </button>
             </div>
             <div class="card-info">
                 <h2 class="card-title">Déco Automne</h2>
@@ -248,31 +297,173 @@
 
     </div>
 
+    <div class="ar-overlay" id="ar-overlay" hidden>
+        <img class="ar-overlay-poster" id="ar-poster" alt="">
+        <h2 class="ar-overlay-title" id="ar-title"></h2>
+        <p class="ar-overlay-status" id="ar-status">Préparation de la scène…</p>
+        <div class="ar-progress" aria-hidden="true">
+            <div class="ar-progress-bar" id="ar-progress-bar"></div>
+        </div>
+        <div class="ar-overlay-actions">
+            <a class="ar-start-link" id="ar-ios-link" rel="ar">
+                Ouvrir en AR
+                <img id="ar-ios-img" alt="">
+            </a>
+            <button class="ar-start-button" id="ar-android-button" type="button">Ouvrir en AR</button>
+            <button class="ar-cancel" id="ar-cancel" type="button">Retour</button>
+        </div>
+    </div>
+
     <script>
         (function () {
-            var isAndroid = /android/i.test(navigator.userAgent);
-            if (!isAndroid) return;
+            var ua = navigator.userAgent || '';
+            var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            var isAndroid = /android/i.test(ua);
 
-            document.querySelectorAll('model-viewer').forEach(function (viewer) {
-                var button = viewer.querySelector('[slot="ar-button"]');
-                if (!button) return;
+            var overlay = document.getElementById('ar-overlay');
+            var posterEl = document.getElementById('ar-poster');
+            var titleEl = document.getElementById('ar-title');
+            var statusEl = document.getElementById('ar-status');
+            var progressBar = document.getElementById('ar-progress-bar');
+            var iosLink = document.getElementById('ar-ios-link');
+            var iosImg = document.getElementById('ar-ios-img');
+            var androidButton = document.getElementById('ar-android-button');
+            var cancelButton = document.getElementById('ar-cancel');
 
-                button.addEventListener('click', function (event) {
-                    event.preventDefault();
-                    event.stopPropagation();
+            var activeController = null;
+            var pendingAndroidUrl = null;
 
-                    var file = new URL(viewer.getAttribute('src'), window.location.href).href;
-                    var fallback = window.location.href;
-                    var intent =
-                        'intent://arvr.google.com/scene-viewer/1.0?file=' +
-                        encodeURIComponent(file) +
-                        '&mode=ar_preferred#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=' +
-                        encodeURIComponent(fallback) +
-                        ';end;';
+            function sceneViewerIntent(fileUrl) {
+                return 'intent://arvr.google.com/scene-viewer/1.0?file=' +
+                    encodeURIComponent(fileUrl) +
+                    '&mode=ar_preferred#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=' +
+                    encodeURIComponent(window.location.href) +
+                    ';end;';
+            }
 
-                    window.location.href = intent;
-                }, true);
+            function setProgress(percent) {
+                progressBar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+            }
+
+            function closeOverlay() {
+                if (activeController) {
+                    activeController.abort();
+                    activeController = null;
+                }
+                overlay.classList.remove('is-open');
+                overlay.hidden = true;
+                iosLink.classList.remove('is-visible');
+                androidButton.classList.remove('is-visible');
+                pendingAndroidUrl = null;
+            }
+
+            function openOverlay(scene) {
+                overlay.hidden = false;
+                overlay.classList.add('is-open');
+                titleEl.textContent = scene.title;
+                posterEl.src = scene.poster;
+                posterEl.alt = scene.title;
+                statusEl.textContent = 'Chargement de la scène…';
+                setProgress(0);
+                iosLink.classList.remove('is-visible');
+                androidButton.classList.remove('is-visible');
+            }
+
+            function launchAndroidAR(fileUrl) {
+                window.location.href = sceneViewerIntent(fileUrl);
+            }
+
+            async function preload(url, controller) {
+                var response = await fetch(url, { signal: controller.signal });
+                if (!response.ok) {
+                    throw new Error('Téléchargement impossible');
+                }
+
+                var total = Number(response.headers.get('Content-Length')) || 0;
+                if (!response.body || !response.body.getReader) {
+                    await response.blob();
+                    setProgress(100);
+                    return;
+                }
+
+                var reader = response.body.getReader();
+                var received = 0;
+
+                while (true) {
+                    var chunk = await reader.read();
+                    if (chunk.done) break;
+                    received += chunk.value.byteLength;
+                    if (total) {
+                        setProgress((received / total) * 100);
+                    } else {
+                        setProgress(Math.min(90, received / 200000));
+                    }
+                }
+
+                setProgress(100);
+            }
+
+            async function startAR(scene) {
+                if (activeController) {
+                    activeController.abort();
+                }
+
+                var controller = new AbortController();
+                activeController = controller;
+                openOverlay(scene);
+
+                var glbUrl = new URL(scene.glb, window.location.href).href;
+                var usdzUrl = new URL(scene.usdz, window.location.href).href;
+                var assetUrl = isIOS ? usdzUrl : glbUrl;
+
+                iosLink.href = usdzUrl;
+                iosImg.src = scene.poster;
+                pendingAndroidUrl = glbUrl;
+
+                try {
+                    await preload(assetUrl, controller);
+                    if (controller.signal.aborted) return;
+
+                    statusEl.textContent = 'Scène prête.';
+
+                    if (isIOS) {
+                        statusEl.textContent = 'Touchez pour lancer la réalité augmentée.';
+                        iosLink.classList.add('is-visible');
+                        iosLink.click();
+                        return;
+                    }
+
+                    if (isAndroid) {
+                        androidButton.classList.add('is-visible');
+                        launchAndroidAR(glbUrl);
+                        return;
+                    }
+
+                    statusEl.textContent = 'L’AR se lance sur un iPhone, iPad ou Android.';
+                } catch (error) {
+                    if (controller.signal.aborted) return;
+                    statusEl.textContent = 'Chargement impossible. Vérifiez votre connexion.';
+                    if (isAndroid) androidButton.classList.add('is-visible');
+                    if (isIOS) iosLink.classList.add('is-visible');
+                }
+            }
+
+            document.querySelectorAll('.ar-button').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    startAR({
+                        title: button.getAttribute('data-title'),
+                        poster: button.getAttribute('data-poster'),
+                        glb: button.getAttribute('data-glb'),
+                        usdz: button.getAttribute('data-usdz')
+                    });
+                });
             });
+
+            androidButton.addEventListener('click', function () {
+                if (pendingAndroidUrl) launchAndroidAR(pendingAndroidUrl);
+            });
+
+            cancelButton.addEventListener('click', closeOverlay);
         })();
     </script>
 
