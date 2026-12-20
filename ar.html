@@ -34,17 +34,15 @@
 
         .hud {
             position: fixed;
-            left: 0;
-            right: 0;
-            top: 0;
+            inset: 0;
             z-index: 2;
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: flex-end;
             padding: 1.5rem 1.5rem 2rem;
-            background: linear-gradient(rgba(15, 23, 42, 0.92) 70%, transparent);
+            background: linear-gradient(transparent 20%, rgba(15, 23, 42, 0.94) 55%);
             text-align: center;
-            pointer-events: none;
         }
 
         .hud h1 {
@@ -70,15 +68,11 @@
             height: 100%;
             width: 0%;
             background: var(--accent);
+            transition: width 0.15s ease;
         }
 
         .ar-start {
-            pointer-events: auto;
             display: none;
-            position: absolute;
-            left: 50%;
-            bottom: 88px;
-            transform: translateX(-50%);
             background: var(--accent);
             color: white;
             border: none;
@@ -95,11 +89,7 @@
         }
 
         .back {
-            position: fixed;
-            left: 50%;
-            bottom: 28px;
-            transform: translateX(-50%);
-            z-index: 3;
+            margin-top: 0.85rem;
             background: transparent;
             border: none;
             color: var(--text-muted);
@@ -118,64 +108,105 @@
         shadow-intensity="1"
         reveal="manual"
         alt="Modèle en réalité augmentée">
-        <button class="ar-start" id="ar-start" slot="ar-button" type="button">Ouvrir en AR</button>
     </model-viewer>
 
     <div class="hud">
         <h1 id="title">Réalité augmentée</h1>
         <p class="status" id="status">Chargement de la scène…</p>
         <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+        <button class="ar-start" id="ar-start" type="button">Ouvrir en AR</button>
+        <button class="back" id="back" type="button">Retour</button>
     </div>
-    <button class="back" id="back" type="button">Retour</button>
 
-    <script>
-        (function () {
-            var params = new URLSearchParams(window.location.search);
-            var glb = params.get('glb') || '';
-            var usdz = params.get('usdz') || '';
-            var poster = params.get('poster') || '';
-            var title = params.get('title') || 'Deco VR';
-            var safeName = /^[A-Za-z0-9._-]+$/;
+    <script type="module">
+        const params = new URLSearchParams(window.location.search);
+        const glb = params.get('glb') || '';
+        const usdz = params.get('usdz') || '';
+        const poster = params.get('poster') || '';
+        const title = params.get('title') || 'Deco VR';
+        const safeName = /^[A-Za-z0-9._-]+$/;
 
-            var statusEl = document.getElementById('status');
-            var progressBar = document.getElementById('progress-bar');
-            var startButton = document.getElementById('ar-start');
-            var viewer = document.getElementById('viewer');
+        const statusEl = document.getElementById('status');
+        const progressBar = document.getElementById('progress-bar');
+        const startButton = document.getElementById('ar-start');
+        const viewer = document.getElementById('viewer');
 
-            document.getElementById('back').addEventListener('click', function () {
-                window.location.href = 'index.html';
-            });
+        document.getElementById('back').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
 
-            if (!safeName.test(glb) || !glb.toLowerCase().endsWith('.glb')) {
-                statusEl.textContent = 'Scène introuvable.';
+        function setProgress(percent) {
+            progressBar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+        }
+
+        function showStartButton() {
+            setProgress(100);
+            statusEl.textContent = 'Scène prête. Touchez Ouvrir en AR.';
+            startButton.classList.add('is-visible');
+        }
+
+        async function preload(url) {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error('Téléchargement impossible');
+            }
+
+            const total = Number(response.headers.get('Content-Length')) || 0;
+            if (!response.body || !response.body.getReader) {
+                await response.blob();
+                setProgress(100);
                 return;
             }
 
+            const reader = response.body.getReader();
+            let received = 0;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                received += value.byteLength;
+                if (total) {
+                    setProgress((received / total) * 100);
+                } else {
+                    setProgress(Math.min(95, received / 150000));
+                }
+            }
+
+            setProgress(100);
+        }
+
+        if (!safeName.test(glb) || !glb.toLowerCase().endsWith('.glb')) {
+            statusEl.textContent = 'Scène introuvable.';
+        } else {
             document.getElementById('title').textContent = title;
+            const glbUrl = new URL(glb, window.location.href).href;
+
             if (poster && safeName.test(poster)) {
                 viewer.setAttribute('poster', poster);
             }
-
-            viewer.src = glb;
             if (usdz && safeName.test(usdz)) {
                 viewer.setAttribute('ios-src', usdz);
             }
 
-            viewer.addEventListener('progress', function (event) {
-                var value = (event.detail && event.detail.totalProgress) || 0;
-                progressBar.style.width = Math.round(value * 100) + '%';
+            startButton.addEventListener('click', () => {
+                if (typeof viewer.activateAR === 'function') {
+                    viewer.activateAR();
+                }
             });
 
-            viewer.addEventListener('load', function () {
-                progressBar.style.width = '100%';
-                statusEl.textContent = 'Scène prête. Touchez Ouvrir en AR.';
-                startButton.classList.add('is-visible');
-            });
-
-            viewer.addEventListener('error', function () {
+            try {
+                await customElements.whenDefined('model-viewer');
+                await preload(glbUrl);
+                viewer.addEventListener('load', showStartButton, { once: true });
+                viewer.addEventListener('error', () => {
+                    statusEl.textContent = 'Chargement impossible. Vérifiez votre connexion.';
+                }, { once: true });
+                viewer.setAttribute('src', glb);
+                setTimeout(showStartButton, 1500);
+            } catch (error) {
                 statusEl.textContent = 'Chargement impossible. Vérifiez votre connexion.';
-            });
-        })();
+            }
+        }
     </script>
 </body>
 </html>
