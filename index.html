@@ -333,12 +333,14 @@
 
             var activeController = null;
 
-            function sceneViewerIntent(fileUrl, title) {
-                var fallback = 'https://play.google.com/store/apps/details?id=com.google.ar.core';
-                return 'intent://arvr.google.com/scene-viewer/1.0?file=' + fileUrl +
-                    '&mode=ar_preferred&title=' + encodeURIComponent(title || 'Deco VR') +
-                    '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=' +
-                    encodeURIComponent(fallback) + ';end;';
+            function androidArPage(button) {
+                var params = new URLSearchParams({
+                    glb: button.getAttribute('data-glb') || '',
+                    usdz: button.getAttribute('data-usdz') || '',
+                    poster: button.getAttribute('data-poster') || '',
+                    title: button.getAttribute('data-title') || 'Deco VR'
+                });
+                return 'ar.html?' + params.toString();
             }
 
             function setProgress(percent) {
@@ -426,12 +428,8 @@
             }
 
             document.querySelectorAll('.ar-button').forEach(function (button) {
-                var glbUrl = new URL(button.getAttribute('data-glb'), window.location.href).href;
-                var title = button.getAttribute('data-title') || 'Deco VR';
-
                 if (isAndroid) {
-                    button.setAttribute('rel', 'ar');
-                    button.setAttribute('href', sceneViewerIntent(glbUrl, title));
+                    button.setAttribute('href', androidArPage(button));
                     return;
                 }
 

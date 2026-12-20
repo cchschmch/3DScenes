@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Deco VR — AR</title>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #6366f1;
+        }
+
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        model-viewer {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            --poster-color: #0f172a;
+        }
+
+        .hud {
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem 1.5rem 2rem;
+            background: linear-gradient(rgba(15, 23, 42, 0.92) 70%, transparent);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .hud h1 {
+            font-size: 1.3rem;
+            margin: 0 0 0.4rem;
+        }
+
+        .status {
+            color: var(--text-muted);
+            margin: 0 0 1rem;
+        }
+
+        .progress {
+            width: min(280px, 70vw);
+            height: 8px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+        }
+
+        .ar-start {
+            pointer-events: auto;
+            display: none;
+            position: absolute;
+            left: 50%;
+            bottom: 88px;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            padding: 14px 26px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .ar-start.is-visible {
+            display: inline-flex;
+        }
+
+        .back {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translateX(-50%);
+            z-index: 3;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <model-viewer
+        id="viewer"
+        ar
+        ar-modes="webxr scene-viewer"
+        ar-scale="auto"
+        shadow-intensity="1"
+        reveal="manual"
+        alt="Modèle en réalité augmentée">
+        <button class="ar-start" id="ar-start" slot="ar-button" type="button">Ouvrir en AR</button>
+    </model-viewer>
+
+    <div class="hud">
+        <h1 id="title">Réalité augmentée</h1>
+        <p class="status" id="status">Chargement de la scène…</p>
+        <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+    </div>
+    <button class="back" id="back" type="button">Retour</button>
+
+    <script>
+        (function () {
+            var params = new URLSearchParams(window.location.search);
+            var glb = params.get('glb') || '';
+            var usdz = params.get('usdz') || '';
+            var poster = params.get('poster') || '';
+            var title = params.get('title') || 'Deco VR';
+            var safeName = /^[A-Za-z0-9._-]+$/;
+
+            var statusEl = document.getElementById('status');
+            var progressBar = document.getElementById('progress-bar');
+            var startButton = document.getElementById('ar-start');
+            var viewer = document.getElementById('viewer');
+
+            document.getElementById('back').addEventListener('click', function () {
+                window.location.href = 'index.html';
+            });
+
+            if (!safeName.test(glb) || !glb.toLowerCase().endsWith('.glb')) {
+                statusEl.textContent = 'Scène introuvable.';
+                return;
+            }
+
+            document.getElementById('title').textContent = title;
+            if (poster && safeName.test(poster)) {
+                viewer.setAttribute('poster', poster);
+            }
+
+            viewer.src = glb;
+            if (usdz && safeName.test(usdz)) {
+                viewer.setAttribute('ios-src', usdz);
+            }
+
+            viewer.addEventListener('progress', function (event) {
+                var value = (event.detail && event.detail.totalProgress) || 0;
+                progressBar.style.width = Math.round(value * 100) + '%';
+            });
+
+            viewer.addEventListener('load', function () {
+                progressBar.style.width = '100%';
+                statusEl.textContent = 'Scène prête. Touchez Ouvrir en AR.';
+                startButton.classList.add('is-visible');
+            });
+
+            viewer.addEventListener('error', function () {
+                statusEl.textContent = 'Chargement impossible. Vérifiez votre connexion.';
+            });
+        })();
+    </script>
+</body>
+</html>
